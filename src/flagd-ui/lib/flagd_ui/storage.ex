@@ -54,9 +54,12 @@ defmodule FlagdUi.Storage do
   def handle_cast({:replace, json_string}, state) do
     case Jason.decode(json_string) do
       {:ok, new_state} ->
-        write_state(json_string)
-        broadcast(new_state)
-        {:noreply, new_state}
+        if valid_config?(new_state) do
+          persist(state, new_state)
+        else
+          Logger.warning("Ignoring invalid flag configuration")
+          {:noreply, state}
+        end
 
       {:error, _} ->
         Logger.warning("Ignoring replace with invalid JSON")
@@ -66,18 +69,39 @@ defmodule FlagdUi.Storage do
 
   @impl true
   def handle_cast({:write, flag_name, flag_value}, state) do
-    new_state =
-      Map.update(state, "flags", %{}, fn flags ->
-        update_flag(flags, flag_name, flag_value)
-      end)
+    flags = Map.get(state, "flags", %{})
 
-    json_state = Jason.encode!(new_state, pretty: true)
+    case flags[flag_name] do
+      %{"variants" => variants} when is_map_key(variants, flag_value) ->
+        persist(state, Map.put(state, "flags", update_flag(flags, flag_name, flag_value)))
 
-    write_state(json_state)
-    broadcast(new_state)
-
-    {:noreply, new_state}
+      _ ->
+        Logger.warning("Ignoring unknown flag or variant")
+        {:noreply, state}
+    end
   end
+
+  defp persist(state, state), do: {:noreply, state}
+
+  defp persist(previous, current) do
+    write_state(Jason.encode!(current, pretty: true))
+    broadcast(current)
+    FlagdUi.FlagAudit.record(previous, current)
+    {:noreply, current}
+  end
+
+  defp valid_config?(%{"flags" => flags}) when is_map(flags) do
+    Enum.all?(flags, fn
+      {_key, %{"variants" => variants, "defaultVariant" => variant, "state" => state}}
+      when is_map(variants) ->
+        state in ["ENABLED", "DISABLED"] and Map.has_key?(variants, variant)
+
+      _ ->
+        false
+    end)
+  end
+
+  defp valid_config?(_), do: false
 
   defp update_flag(flags, flag_name, value) do
     flags

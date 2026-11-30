@@ -17,6 +17,7 @@ defmodule FlagdUi.Application do
       FlagdUiWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:flagd_ui, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FlagdUi.PubSub},
+      {Task.Supervisor, name: FlagdUi.FlagAuditTasks, max_children: 8},
       FlagdUi.Storage,
       FlagdUi.Scheduler,
       # Start a worker by calling: FlagdUi.Worker.start_link(arg)

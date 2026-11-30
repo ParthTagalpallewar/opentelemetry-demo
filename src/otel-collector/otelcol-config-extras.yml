@@ -31,3 +31,25 @@
 #       exporters: [otlp_http/prometheus, debug, otlp_grpc/mybackend]           # repeat upstream exporters
 #     logs:
 #       exporters: [opensearch, debug, otlp_grpc/mybackend]                     # repeat upstream exporters
+
+processors:
+  filter/opspilot_payment:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'resource.attributes["service.name"] != "payment"'
+        - 'log.severity_number < SEVERITY_NUMBER_WARN'
+
+exporters:
+  file/opspilot_payment:
+    path: /var/lib/opspilot/payment.jsonl
+    rotation:
+      max_megabytes: 4
+      max_backups: 1
+
+service:
+  pipelines:
+    logs/opspilot_payment:
+      receivers: [otlp]
+      processors: [filter/opspilot_payment]
+      exporters: [file/opspilot_payment]
