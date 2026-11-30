@@ -21,7 +21,7 @@ group = "io.opentelemetry"
 version = "1.0"
 
 
-val grpcVersion = "1.85.1"
+val grpcVersion = "1.86.0"
 val protobufVersion = "4.36.2"
 
 
@@ -41,7 +41,7 @@ dependencies {
     testImplementation(kotlin("test"))
     implementation(kotlin("script-runtime"))
     implementation("org.apache.kafka:kafka-clients:4.4.0")
-    implementation("com.google.api.grpc:proto-google-common-protos:2.81.0")
+    implementation("com.google.api.grpc:proto-google-common-protos:2.82.0")
     implementation("io.grpc:grpc-protobuf:${grpcVersion}")
     implementation("io.grpc:grpc-stub:${grpcVersion}")
     implementation("io.grpc:grpc-netty:${grpcVersion}")
